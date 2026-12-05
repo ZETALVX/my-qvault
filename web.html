@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MY-QVAULT - ZETALVX</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#edeef1;color:#222936;font:16px system-ui}header{background:#202631;color:white;padding:22px max(5vw,20px);font-size:22px;font-weight:750;letter-spacing:1px}main{max-width:1070px;margin:42px auto;padding:0 20px;display:grid;grid-template-columns:1.35fr 1fr;gap:24px}section{background:white;border:1px solid #d9dce1;padding:26px;border-radius:16px;min-width:0}h1,h2{margin:0 0 18px}label{display:block;margin:14px 0 4px}input,select,button{font:inherit;border:1px solid #bac0cb;border-radius:7px;padding:10px;max-width:100%}input:not([type=checkbox]),select{width:100%}button{background:#f0f1f3;color:#333b49;cursor:pointer}button[type=submit]{background:#78551f;color:white;margin-top:18px}summary{cursor:pointer;margin-top:18px}li{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e4e6eb;padding:8px 0;overflow-wrap:anywhere}li span{flex:1}li button,li a{font-size:14px}ul{padding:0;max-height:380px;overflow:auto}output{display:block;white-space:pre-wrap;margin-top:12px}small{color:#555c68}@media(max-width:740px){main{grid-template-columns:1fr;margin:18px auto}section{padding:18px}}footer{padding:10px 5vw 25px;color:#424954}a{color:#76521b}[hidden]{display:none!important}header{display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{text-align:center}.brand img{height:44px;width:auto}.locale{font-size:14px;letter-spacing:0}.locale select{display:block;width:auto}button{overflow-wrap:anywhere}.brand .wordmark{display:block;width:202px;max-width:100%;height:auto;margin:3px auto 0}@media(max-width:440px){header{flex-wrap:wrap}.brand .wordmark{width:158px}}</style>
+<header><div class="brand"><img src="/brand.png" alt=""><img class="wordmark" src="/wordmark.png" alt="MY-QVAULT - ZETALVX"></div><label class="locale"><span data-key="language"></span><select id="lang"></select></label></header><main><section><h1><span data-key="archive">Archive</span></h1><form id="form"><select id="cmd" aria-label="Operation"><option value="encrypt" data-key="protect">Protect</option><option value="decrypt" data-key="open">Open</option><option value="identity" data-key="identity">Create identity</option><option value="public" data-key="export">Export public key</option></select>
+<label id="source"><span data-key="source">File or folder</span><input id="src"></label><label><span data-key="save">Save as</span><input required id="out"></label>
+<details id="advanced"><summary><span data-key="advanced">Advanced options</span></summary><label id="keylabel"><span id="keytitle"></span><input id="key"></label><label id="compression"><input type="checkbox" id="gzip"> <span data-key="compress">Compress before encryption</span></label></details>
+<label id="passlabel"><span data-key="password">Passphrase</span><input type="password" id="pw" autocomplete="off"></label><label id="confirmLabel"><span data-key="confirm">Confirm passphrase</span><input type="password" id="confirmPw" autocomplete="off"></label><button type="submit" id="run">Create archive</button></form><output aria-live="polite" id="result"></output></section>
+<section><h2><span data-key="files">Server files</span></h2><small id="where"></small><ul id="files"></ul><button id="up"><span data-key="up">Parent folder</span></button><label><span data-key="upload">Upload file</span><input type="file" id="upload"></label><output id="message" aria-live="polite"></output></section></main><footer><span data-key="by">Developed by</span> ZetaLvX · <a href="https://www.youtube.com/@zetalvx" target="_blank" rel="noreferrer">YouTube</a> · <a href="https://zetalvx.com" target="_blank" rel="noreferrer">zetalvx.com</a></footer>
+<script>
+const $=id=>document.getElementById(id);let dir='';
+let catalog, language;
+const t = key => catalog[language][key];
+function localize() {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-key]').forEach(el => el.textContent = t(el.dataset.key));
+  $('cmd').setAttribute('aria-label', t('archive'));
+  $('lang').setAttribute('aria-label', t('language'));
+  update();
+  for (const id of ['result', 'message']) {
+    const node = $(id);
+    if (node.dataset.status) node.textContent = t(node.dataset.status) + (node.dataset.detail || '');
+  }
+  list();
+}
+function feedback(id, key, detail='') {
+  const node=$(id);
+  node.dataset.status=key;
+  node.dataset.detail=detail;
+  node.textContent=t(key)+detail;
+}
+const join=n=>dir?dir+'/'+n:n;
+function update(){const c=$('cmd').value, enc=c==='encrypt',dec=c==='decrypt',id=c==='identity';$('source').hidden=!(enc||dec);$('advanced').hidden=id;if(c==='public')$('advanced').open=true;$('keytitle').textContent=t(enc?'public':'private')+((enc||dec)?' ('+t('optional')+')':'');$('compression').hidden=!enc;$('passlabel').hidden=enc&&!!$('key').value;$('confirmLabel').hidden=!(id||enc&&!$('key').value);$('run').textContent=t({encrypt:'encrypt',decrypt:'extract',identity:'identity',public:'export'}[c])}
+function suggest(){let s=$('src').value;if(s)$('out').value=s+($('cmd').value==='encrypt'?'.zqvault':'.restored')}
+$('src').onchange=suggest;$('key').oninput=update;$('cmd').onchange=()=>{$('form').querySelectorAll('input').forEach(e=>{e.value='';e.checked=false});update()};
+async function request(url,opts){const r=await fetch(url,opts);if(!r.ok)throw Error(await r.text()||r.statusText);return r}
+async function list(){try{const rows=await(await request('/list?path='+encodeURIComponent(dir))).json();$('where').textContent='/'+dir;$('files').replaceChildren();$('up').disabled=!dir;for(const [n,folder] of rows){let li=document.createElement('li'),name=document.createElement('span');name.textContent=n+(folder?'/':'');li.append(name);const act=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;li.append(b)};act(t('choose'),()=>{if($('cmd').value==='public')$('key').value=join(n);else{$('src').value=join(n);suggest()}update()});if(folder)act(t('open'),()=>{dir=join(n);list()});else{let a=document.createElement('a');a.textContent=t('download');a.href='/download?path='+encodeURIComponent(join(n));li.append(a)}$('files').append(li)}}catch(e){feedback('message','failed',' · '+e.message)}}
+$('up').onclick=()=>{dir=dir.split('/').slice(0,-1).join('/');list()};
+$('upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;feedback('message','working');try{await request('/upload?path='+encodeURIComponent(join(f.name)),{method:'POST',headers:{'X-QVault':'1'},body:f});feedback('message','done');await list()}catch(e){feedback('message','failed',' · '+e.message)}finally{$('upload').value=''}};
+$('form').onsubmit=async e=>{e.preventDefault();$('run').disabled=true;feedback('result','working');try{await request('/run',{method:'POST',headers:{'X-QVault':'1','Content-Type':'application/json'},body:JSON.stringify({cmd:$('cmd').value,src:$('src').value,out:$('out').value,key:$('key').value,gzip:$('gzip').checked,password:$('pw').value,confirm:$('confirmPw').value})});feedback('result','done',' · '+$('out').value);await list()}catch(e){feedback('result','failed',' · '+e.message)}finally{$('pw').value=$('confirmPw').value='';$('run').disabled=false}};
+async function init() {
+  catalog=await (await request('/languages.json')).json();
+  let preferred;
+  try { preferred=localStorage.getItem('my-qvaul-language'); } catch {}
+  language=Object.hasOwn(catalog, preferred) ? preferred : navigator.languages.map(x=>x.split('-')[0]).find(x=>Object.hasOwn(catalog,x)) || 'en';
+  for(const [code,row] of Object.entries(catalog)) $('lang').add(new Option(row.name, code));
+  $('lang').value=language;
+  $('lang').onchange=()=>{
+    language=$('lang').value;
+    try { localStorage.setItem('my-qvaul-language',language); } catch {}
+    localize();
+  };
+  localize();
+}
+init().catch(error=>$('result').textContent=error.message);
+</script></html>

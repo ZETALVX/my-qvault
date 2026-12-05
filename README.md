@@ -2,155 +2,72 @@
 
 **Encrypt today. Protect tomorrow.**
 
-MY-QVAULT is a source-available, local-first encryption application for Windows and Linux, designed to protect files and folders using modern cryptography and hybrid post-quantum public-key encryption.
+MY-QVAULT is a source-available, local-first file and folder encryption application for Windows and Linux. Protect personal files and backups with a passphrase, or exchange encrypted archives using hybrid post-quantum public-key cryptography without sharing a password.
 
-Protect personal documents, secure backups and exchange confidential files without relying on external servers or sharing passwords with recipients.
-
-**No accounts. No cloud dependency. Your data stays under your control.**
-
-Free for personal and non-commercial use. Commercial licensing is available upon request.
+No account or external encryption service is required.
 
 ## Features
 
-- File and folder encryption and restoration.
-- Dedicated `.zqvault` encrypted archive format.
-- Passphrase-based encryption.
-- Hybrid public-key encryption using ML-KEM-768 + X25519.
-- Passphrase-protected private identities.
-- Public-key export for secure file sharing.
-- Desktop graphical interface supporting 20 languages.
-- Command-line interface (CLI).
-- Local and offline operation.
-- Windows and Linux support.
+- Encrypt and restore individual files or entire folders in the `.zqvault` format.
+- Passphrase protection using scrypt.
+- Hybrid recipient encryption using ML-KEM-768 + X25519 through the age library.
+- Passphrase-protected private identities and public-key export.
+- Optional gzip compression.
+- Desktop interface with native file and folder selection, supporting 20 languages.
+- Command-line interface and optional LAN HTTPS interface.
 
-## Download & Installation
+## Download and first use
 
-Download the latest packages from the [GitHub Releases](../../releases) section.
+Download the appropriate installer from [GitHub Releases](../../releases):
 
-### Windows (x64)
+- **Windows x64:** run the EXE installer. Python and Tk are included.
+- **Ubuntu / Linux Mint amd64:** open the DEB package in the software manager.
 
-Download and run the `.exe` installer, then follow the installation instructions.
+Launch MY-QVAULT, choose **Protect**, select a test file or folder and create an archive. Use **Open** to restore it to a new folder.
 
-Python and Tk are included. No separate Python installation is required.
+## Protection methods
 
-### Linux (Ubuntu / Linux Mint amd64)
+- **Passphrase:** use the same archive passphrase to encrypt and restore personal data.
+- **Public key:** encrypt an archive for a recipient using their public key. The recipient needs their corresponding private identity and its passphrase to restore the archive. One recipient is supported per archive.
 
-Download the `.deb` package and install it using your system's software manager or the terminal:
-
-```bash
-sudo apt install ./my-qvault_*_amd64.deb
-```
-
-The source code is also available in this repository.
-
-## How It Works
-
-MY-QVAULT provides two protection methods.
-
-### Passphrase Protection
-
-Encrypt individual files or entire folders using a personal passphrase. The same passphrase is required to restore the encrypted archive.
-
-Suitable for personal documents, backups, external drives, NAS systems and cloud storage.
-
-### Hybrid Public-Key Protection
-
-Encrypt files using the recipient's public key without exchanging a shared password.
-
-The recipient decrypts the archive using their corresponding private identity, protected by their own personal passphrase.
-
-Public keys can be shared. Private identities and their passphrases must remain confidential.
-
-## Post-Quantum Security
-
-MY-QVAULT combines two cryptographic mechanisms for public-key protection:
-
-- **ML-KEM-768:** a post-quantum key encapsulation mechanism standardized by NIST under FIPS 203.
-- **X25519:** an established classical elliptic-curve key agreement mechanism.
-
-This hybrid approach is designed to address emerging cryptographic threats, including Harvest Now, Decrypt Later (HNDL) attacks, where encrypted information collected today could potentially be decrypted in the future.
+The archive is an encrypted age v1 file containing TAR data, optionally compressed with gzip. Public-key encryption combines classical and post-quantum mechanisms to address long-term confidentiality risks. It does not authenticate the sender's identity.
 
 ## Documentation
 
-User guides are included with the distribution, covering installation, file protection, archive restoration, identity management and secure file sharing.
+- [User guide](USER-GUIDE.md) — installation, encryption, restoration, identities and file sharing.
+- [Technical reference](TECHNICAL-REFERENCE.md) — CLI, archive format, independent recovery and the optional web interface.
 
-## Project Status
+Select one of the 20 interface languages from the desktop or web language menu.
 
-MY-QVAULT is under active development and currently distributed as a pre-release.
+## Building from source
 
-The installers are not digitally signed. SHA-256 checksums are provided with the release packages.
+Build on Linux using Go 1.25 or compatible, Python 3.12+, dpkg-deb and NSIS 3. The native Windows file picker also requires Zig 0.13.0. From the repository root:
 
-The application has not undergone an independent security audit. Always test encryption and restoration before relying on it for critical data, and maintain secure backups of your passphrases and private identities.
+```sh
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=vendor -trimpath -buildvcs=false -o my-qvault .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -mod=vendor -trimpath -buildvcs=false -o my-qvault.exe .
+go test -mod=vendor ./...
+python3 test_cli.py
+zig c++ -target x86_64-windows-gnu -shared -Os -fno-exceptions -fno-rtti -s native/source_dialog.cpp -o source_dialog.dll -lole32 -lshell32 -luuid
+python3 packaging/build.py
+```
+
+The packaging script creates installers in `dist/`, downloads a pinned Windows Python runtime and verifies its SHA-256 checksum. For an offline build, supply the runtime archive via `QVAULT_PYTHON_ARCHIVE`. Go dependencies are included in `vendor/`. See the [release guide](RELEASE-GUIDE.md) for publication and checksum instructions.
+
+## Project status
+
+MY-QVAULT is a pre-release project. Installers are unsigned. Verify release packages against the published SHA-256 checksums. The project needs independent security review; test restoration before relying on it for important data. Maintain separate backups of passphrases, private identities and original files.
 
 ## Licensing
 
-MY-QVAULT is distributed under a dual licensing model: a free Community Non-Commercial License and a separate Commercial License.
+**Community Non-Commercial License:** free for personal and other permitted non-commercial use, including non-commercial education and research. The source can be inspected and modified for personal non-commercial use. Unmodified copies may be redistributed non-commercially under the license terms; public redistribution of modified versions requires written authorization.
 
-### Community Non-Commercial License
+**Commercial License:** any commercial, business or professional use, including internal business deployment, paid services, commercial integration and resale, requires a separate written license from ZetaLvX. Licensing terms are negotiated individually. Contact **zetalvx_contact@proton.me**.
 
-The Community Edition is available free of charge for:
-
-- Personal and private use.
-- Non-commercial projects.
-- Non-commercial education and research.
-- Source code inspection and study.
-- Personal, non-commercial modifications.
-- Non-commercial redistribution of unmodified copies, subject to the license terms.
-
-Public redistribution of modified versions requires prior written authorization.
-
-The Community License does not grant permission for commercial, business or professional use.
-
-### Commercial License
-
-A separate written commercial license is required for:
-
-- Business and professional use.
-- Internal use within commercial organizations.
-- Enterprise deployment.
-- Integration into commercial products or services.
-- Commercial redistribution, resale or sublicensing.
-- Providing paid services using MY-QVAULT.
-- Commercial exploitation of modified or derivative versions.
-
-Commercial licensing terms are negotiated individually.
-
-For commercial licensing, business inquiries or integration requests, please contact:
-
-**zetalvx_contact@proton.me**
-
-### Third-Party Licenses
-
-The MY-QVAULT Community Non-Commercial License applies to the original project code and materials owned by ZetaLvX.
-
-Third-party libraries, dependencies and runtime components retain their respective licenses.
-
-The Go components are covered by their original BSD 3-Clause License. Other dependencies retain the licenses provided with their respective source code.
-
-For further details, see:
-
-- [LICENSE](LICENSE) — MY-QVAULT Community Non-Commercial License.
-- [LICENSE-Go](LICENSE-Go) — Go license.
-- [vendor/](vendor/) — Third-party dependencies and associated licenses.
-
-MY-QVAULT is source-available software. Public access to the source code does not constitute permission for unrestricted commercial use.
-
-## Contributions & Feedback
-
-Bug reports, suggestions, compatibility testing and independent security reviews are welcome.
-
-Please report potential security vulnerabilities privately using the contact address below.
+MY-QVAULT is source-available rather than open source. The first-party license is in [LICENSE](LICENSE). Third-party components retain their respective terms, including the Go BSD 3-Clause license in [LICENSE-Go](LICENSE-Go) and the notices in [vendor/](vendor/). Earlier copies lawfully distributed under other licenses remain governed by their applicable terms.
 
 ## Developer
 
-Developed by **ZetaLvX**.
-
-- Website: [zetalvx.com](https://zetalvx.com)
-- YouTube: [ZetaLvX](https://www.youtube.com/@zetalvx)
-- Contact: zetalvx_contact@proton.me
+Developed by **ZetaLvX** · [YouTube](https://www.youtube.com/@zetalvx) · [zetalvx.com](https://zetalvx.com)
 
 Copyright © 2026 ZetaLvX. All rights reserved.
-
----
-
-**MY-QVAULT — Encrypt today. Protect tomorrow.**
