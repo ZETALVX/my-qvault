@@ -2,6 +2,8 @@
 
 **Encrypt today. Protect tomorrow.**
 
+![MY-QVAULT Desktop Interface](screenshot/MYQVAULT-SCREEN1.png)
+
 MY-QVAULT is a source-available, local-first file and folder encryption application for Windows and Linux. Protect personal files and backups with a passphrase, or exchange encrypted archives using hybrid post-quantum public-key cryptography without sharing a password.
 
 No account or external encryption service is required.
